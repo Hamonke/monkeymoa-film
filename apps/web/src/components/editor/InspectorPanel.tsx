@@ -171,14 +171,23 @@ const InspectorPanelBody = React.memo(function InspectorPanelBody({ selectedItem
   const srtInputRef = useRef<HTMLInputElement>(null);
   const selectionScope = JSON.stringify([project.id, selectedClipIds]);
   const navigationOwner = useRef(selectionScope);
+  const navigationProjectId = useRef(project.id);
 
   useEffect(() => {
     setExpandedRecipeApplicationId(null);
     if (navigationOwner.current !== selectionScope) {
+      const sameProject = navigationProjectId.current === project.id;
       navigationOwner.current = selectionScope;
-      useInspectorNavigationStore.getState().clearRequest();
+      navigationProjectId.current = project.id;
+      // A Creator Kit shortcut selects its target clip and requests a section
+      // in the same click. Keep that request when it points at the new
+      // selection in the same project; drop stale navigation from elsewhere.
+      const request = useInspectorNavigationStore.getState().request;
+      if (!request || !sameProject || !selectedClipIds.includes(request.clipId)) {
+        useInspectorNavigationStore.getState().clearRequest();
+      }
     }
-  }, [selectionScope]);
+  }, [selectionScope, project.id, selectedClipIds]);
 
   // Check if a subtitle is selected
   const selectedSubtitleId = useMemo(() => {
@@ -898,22 +907,6 @@ const InspectorPanelBody = React.memo(function InspectorPanelBody({ selectedItem
           handleResetRecipeControls={handleResetRecipeControls}
           handleUpdateRecipeControls={handleUpdateRecipeControls}
         />
-        {showVideoControls && tabIds.includes("animate") && (
-          <div
-            hidden={
-              !(
-                visibleInspectorTab === "animate" ||
-                visibleInspectorTab === "transform"
-              )
-            }
-          >
-            <AnimateTab
-              clipId={clipId}
-              clipType={clipType}
-              showTextSection={showTextSection}
-            />
-          </div>
-        )}
       </InspectorSection>
     </div>
   ) : null;
@@ -983,7 +976,7 @@ const InspectorPanelBody = React.memo(function InspectorPanelBody({ selectedItem
             : {})}
           className="workspace-inspector-content"
         >
-          {visibleInspectorTab === "ai" &&
+          {visibleInspectorTab === "transform" &&
             selectedTimelineClip &&
             selectedClipIds.length === 1 && (
               <QuickEditBar
@@ -1024,7 +1017,6 @@ const InspectorPanelBody = React.memo(function InspectorPanelBody({ selectedItem
                         canvasWidth={project.settings.width}
                         canvasHeight={project.settings.height}
                         handleTransformChange={handleTransformChange}
-                        afterPrimary={effectsControls}
                       />
                     )}
                   </div>
@@ -1058,7 +1050,7 @@ const InspectorPanelBody = React.memo(function InspectorPanelBody({ selectedItem
                   </div>
                 )}
 
-                {!showVideoControls && mountGraphicEffects && effectsControls}
+                {mountGraphicEffects && effectsControls}
 
                 {tabIds.includes("audio") && (
                   <div hidden={!(visibleInspectorTab === "audio")}>
@@ -1088,7 +1080,7 @@ const InspectorPanelBody = React.memo(function InspectorPanelBody({ selectedItem
                   </div>
                 )}
 
-                {!showVideoControls && tabIds.includes("animate") && (
+                {tabIds.includes("animate") && (
                   <div
                     hidden={
                       visibleInspectorTab !== "animate"
@@ -1178,4 +1170,3 @@ export const InspectorPanel: React.FC = () => {
     </InspectorSelectionProvider>
   );
 };
-

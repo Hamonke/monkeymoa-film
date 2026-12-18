@@ -23,6 +23,7 @@ import { normalizeProjectEffectKeyframes } from "../video/effect-instance-keyfra
 import { normalizeProjectKeyframeEasings } from "../animation/keyframe-migration";
 import { normalizeProjectAudioRacks } from "../audio/track-audio-rack";
 import { normalizeProjectAudioRouting } from "../audio/audio-routing";
+import { normalizeProjectBackgroundRemoval } from "../ai/background-removal-settings";
 import { ensureSequences, syncActiveSequence } from "../timeline/sequences";
 import { DEFAULT_TEXT_STYLE, type TextStyle } from "../text/types";
 import {
@@ -302,7 +303,7 @@ export function normalizeProjectTextStyles(project: Project): Project {
 // on load; every writer now emits instance ids. Idempotent.
 export function normalizeProjectStoredFields(project: Project): Project {
   return ensureSequences(normalizeProjectSmartBins(normalizeProjectBins(normalizeProjectAudioRouting(normalizeProjectAudioRacks(normalizeProjectKeyframeEasings(normalizeProjectEffectKeyframes(normalizeProjectIrisAnimations(normalizeProjectGeneratedShaderFields(
-    normalizeProjectCreationFields(normalizeProjectMotionFields(normalizeProjectTextStyles(project))),
+    normalizeProjectBackgroundRemoval(normalizeProjectCreationFields(normalizeProjectMotionFields(normalizeProjectTextStyles(project)))),
   )))))))));
 }
 

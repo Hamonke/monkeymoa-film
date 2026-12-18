@@ -15,6 +15,7 @@ type TimelineTool =
 
 export type AssetSection =
   | "media"
+  | "creator"
   | "audio"
   | "text"
   | "effects"
@@ -31,6 +32,7 @@ export type AssetSection =
   | "settings";
 
 export type TargetKind = "video" | "audio";
+export type GraphicsPanelTab = "templates" | "shapes" | "overlays" | "stickers" | "brand";
 
 /** Shared by the rail, menus and asset browser in both renderer targets. */
 export const useEditorWorkspaceStore = create<{
@@ -68,6 +70,9 @@ export const useEditorWorkspaceStore = create<{
   setLinkedSelection: (enabled: boolean) => void;
   section: AssetSection;
   setSection: (section: AssetSection) => void;
+  /** Last Graphics sub-tab, so a shortcut (Creator Kit → Reaction sticker) can open Stickers. */
+  graphicsTab: GraphicsPanelTab;
+  setGraphicsTab: (tab: GraphicsPanelTab) => void;
   /** Markers panel view: sequence markers, or the clip / master-clip markers of timeline clips. */
   markerScope: "sequence" | "clips";
   setMarkerScope: (scope: "sequence" | "clips") => void;
@@ -154,6 +159,8 @@ export const useEditorWorkspaceStore = create<{
   setLinkedSelection: (linkedSelection) => set({ linkedSelection }),
   section: "media",
   setSection: (section) => set({ section }),
+  graphicsTab: "shapes",
+  setGraphicsTab: (graphicsTab) => set({ graphicsTab }),
   markerScope: "sequence",
   setMarkerScope: (markerScope) => set({ markerScope }),
   editingMarkerId: null,

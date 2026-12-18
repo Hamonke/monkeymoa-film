@@ -24,6 +24,7 @@ import { useProcessingStore } from "../../../services/processing-manager";
 import { ColorSelector } from "../../../motion/components/primitives";
 import { useT } from "@openreel/i18n/react";
 import { translateNow } from "@openreel/i18n/translate";
+import { useProjectStore } from "../../../stores/project-store";
 
 interface BackgroundRemovalSectionProps {
   clipId: string;
@@ -56,9 +57,13 @@ export const BackgroundRemovalSection: React.FC<
   BackgroundRemovalSectionProps
 > = ({ clipId, onSettingsChange }) => {
   const t = useT();
-  const [settings, setSettings] = useState<BackgroundRemovalSettings>(
-    DEFAULT_BACKGROUND_SETTINGS,
+  // The clip field is the source of truth. The engine map is only a render
+  // cache that the video engine re-syncs from this value on every frame.
+  const storedSettings = useProjectStore(
+    (state) => state.getClip(clipId)?.backgroundRemoval,
   );
+  const settings: BackgroundRemovalSettings =
+    storedSettings ?? DEFAULT_BACKGROUND_SETTINGS;
   const [isInitializing, setIsInitializing] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -67,10 +72,7 @@ export const BackgroundRemovalSection: React.FC<
 
   useEffect(() => {
     const engine = getBackgroundRemovalEngine();
-    if (engine) {
-      setSettings(engine.getSettings(clipId));
-      setIsInitialized(engine.isInitialized());
-    }
+    setIsInitialized(Boolean(engine?.isInitialized()));
   }, [clipId]);
 
   const handleInitialize = useCallback(async () => {
@@ -81,6 +83,11 @@ export const BackgroundRemovalSection: React.FC<
       setIsInitialized(true);
     } catch (error) {
       console.error("Failed to initialize background removal:", error);
+      toast.error(
+        translateNow("Could not load the cutout model"),
+        error instanceof Error ? error.message : translateNow("Please try again."),
+      );
+      throw error;
     } finally {
       setIsInitializing(false);
     }
@@ -89,12 +96,17 @@ export const BackgroundRemovalSection: React.FC<
   const updateSettings = useCallback(
     (updates: Partial<BackgroundRemovalSettings>) => {
       const newSettings = { ...settings, ...updates };
-      setSettings(newSettings);
 
       const engine = getBackgroundRemovalEngine();
       if (engine) {
         engine.setSettings(clipId, newSettings);
       }
+
+      // Persisted (undoable) so a reload or export keeps the cutout. Slider
+      // bursts are coalesced by the action history into one undo step.
+      void useProjectStore
+        .getState()
+        .setClipBackgroundRemoval(clipId, newSettings);
 
       onSettingsChange?.(newSettings);
       window.dispatchEvent(new CustomEvent("openreel:preview-invalidate"));
@@ -241,11 +253,30 @@ export const BackgroundRemovalSection: React.FC<
                   input.onchange = async (e) => {
                     const file = (e.target as HTMLInputElement).files?.[0];
                     if (file) {
-                      const url = URL.createObjectURL(file);
+                      if (file.size > 8 * 1024 * 1024) {
+                        toast.error(
+                          translateNow("Image is too large"),
+                          translateNow("Choose a background image under 8 MB so it can be saved with this project."),
+                        );
+                        return;
+                      }
+                      // A data URL (not a session-only blob URL) travels with
+                      // the saved project, so the replacement survives reload.
+                      const url = await new Promise<string | null>((resolve) => {
+                        const reader = new FileReader();
+                        reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
+                        reader.onerror = () => resolve(null);
+                        reader.readAsDataURL(file);
+                      });
+                      if (!url) {
+                        toast.error(translateNow("Could not read that image"), translateNow("Please try another image."));
+                        return;
+                      }
                       updateSettings({ backgroundImageUrl: url });
-                      const engine = getBackgroundRemovalEngine();
-                      if (engine) {
-                        await engine.setBackgroundImage(url);
+                      try {
+                        await getBackgroundRemovalEngine()?.setBackgroundImage(url);
+                      } catch (error) {
+                        console.warn("Could not preload background image:", error);
                       }
                     }
                   };
@@ -293,4 +324,3 @@ export const BackgroundRemovalSection: React.FC<
     </div>
   );
 };
-

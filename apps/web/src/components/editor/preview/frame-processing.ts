@@ -12,11 +12,14 @@ interface PreparedPreviewFrame {
 
 export const clipNeedsFrameProcessing = (
   clipId: string,
-  clip?: Partial<Pick<Clip, "keyframes" | "effects" | "stabilization" | "objectRemoval">>,
+  clip?: Partial<Pick<Clip, "keyframes" | "effects" | "stabilization" | "objectRemoval" | "backgroundRemoval">>,
   localTime?: number,
 ): boolean => {
   // Remove Object replaces picture content, so the ungraded comparison keeps it too.
   if (clipHasObjectRemoval(clip)) return true;
+  // A persisted cutout needs the processed preview path even before the
+  // background-removal engine has finished initializing after a reload.
+  if (clip?.backgroundRemoval?.enabled) return true;
   // Warp Stabilizer bakes the camera correction into the frame: geometry, so the ungraded comparison keeps it.
   if (clip && clipHasWarp({ id: clipId, stabilization: clip.stabilization })) return true;
   // Source colour management is interpretation, not grading: it applies even in the ungraded comparison.
@@ -154,4 +157,3 @@ export const renderOverlayLayerWithEffects = async (
     prepared.cleanup();
   }
 };
-

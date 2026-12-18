@@ -448,6 +448,12 @@ export interface Clip {
   };
   readonly emphasisAnimation?: EmphasisAnimation;
   readonly chromaKey?: ChromaKeySettings;
+  /**
+   * Per-clip cutout / background replacement. The project is the source of
+   * truth: the background-removal engine is re-synced from this field on
+   * render, so save/reload and undo/redo keep the cutout.
+   */
+  readonly backgroundRemoval?: import("../ai/background-removal-settings").BackgroundRemovalSettings;
   /** Content-Aware Fill (Remove Object): the tracked object mask whose area is filled from other frames and the surroundings. */
   readonly objectRemoval?: import("../video/content-aware-fill/types").ObjectRemovalSettings;
   readonly speedKeyframes?: SpeedKeyframe[];

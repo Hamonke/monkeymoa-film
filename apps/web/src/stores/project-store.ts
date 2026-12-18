@@ -1,4 +1,5 @@
 import { lutToJson, lutFromJson, applySequenceSettings, applyTimelineToolEdits, reconcileMulticamAudio, validateTimelineToolEdits, clonePlain, type TimelineToolPlan } from "@openreel/core";
+import { getBackgroundRemovalEngine } from "@openreel/core";
 import { readOnlyReason } from "../services/project-lock";
 import { cloneProjectForEdit } from "./project/clone-project-for-edit";
 import { create } from "zustand";
@@ -121,6 +122,7 @@ import {
 import { planRecoverMotionScene3DLayer } from "../motion/creation-recovery";
 import type { LoopRangeChange } from "./project/range-history";
 import { notifyMorphCutProject } from "../services/morph-cut-hook";
+import { syncProjectBackgroundRemoval } from "../services/background-removal-hydration";
 
 function requireEngineModules(): NonNullable<ReturnType<typeof getLoadedEngineModules>> {
   const engines = getLoadedEngineModules();
@@ -346,6 +348,14 @@ export interface ProjectState {
   updateClipBlendOpacity: (
     clipId: string,
     opacity: number,
+  ) => Promise<ActionResult>;
+  /**
+   * Persist a clip's cutout settings as one undoable edit. The background
+   * removal engine is re-synced from the clip field on render.
+   */
+  setClipBackgroundRemoval: (
+    clipId: string,
+    settings: import("@openreel/core").BackgroundRemovalSettings | null,
   ) => Promise<ActionResult>;
   updateClipRotate3D: (
     clipId: string,
@@ -2808,6 +2818,38 @@ export const useProjectStore = create<ProjectState>()(
         };
       },
 
+      setClipBackgroundRemoval: async (
+        clipId: string,
+        settings: import("@openreel/core").BackgroundRemovalSettings | null,
+      ): Promise<ActionResult> => {
+        const { project, actionExecutor } = get();
+        const clip = get().getClip(clipId);
+        if (!clip) {
+          return {
+            success: false,
+            error: { code: "CLIP_NOT_FOUND", message: `Clip ${clipId} not found` },
+          };
+        }
+        const action: Action = {
+          type: "clip/setBackgroundRemoval",
+          id: uuidv4(),
+          timestamp: Date.now(),
+          params: { clipId, backgroundRemoval: settings ? { ...settings } : null },
+        };
+        const result = await actionExecutor.execute(action, project);
+        if (result.success) {
+          set({ project: { ...project } });
+          const next = useProjectStore.getState().getClip(clipId)?.backgroundRemoval;
+          const engine = getBackgroundRemovalEngine();
+          if (engine) {
+            if (next) engine.setSettings(clipId, next);
+            else engine.clearSettings(clipId);
+          }
+          window.dispatchEvent(new CustomEvent("openreel:preview-invalidate"));
+        }
+        return result;
+      },
+
       updateClipBlendOpacity: async (
         clipId: string,
         opacity: number,
@@ -4757,5 +4799,14 @@ useProjectStore.subscribe(
       },
       bridge,
     );
+  },
+);
+
+// The clip's backgroundRemoval field is the source of truth for cutouts; push
+// it into the background-removal engine on load, recovery, undo/redo and edits.
+useProjectStore.subscribe(
+  (state) => state.project,
+  (project) => {
+    syncProjectBackgroundRemoval(project);
   },
 );

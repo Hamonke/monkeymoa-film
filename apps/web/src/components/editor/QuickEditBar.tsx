@@ -7,8 +7,8 @@ import { useUIStore } from "../../stores/ui-store";
 import { useTimelineStore } from "../../stores/timeline-store";
 import { useInspectorNavigationStore } from "../../stores/inspector-navigation-store";
 import { toast } from "../../stores/notification-store";
-import { splitTimelineItem, trimTimelineItemToPlayhead } from "../../utils/timeline-item-actions";
 import { canQuickEditAtPlayhead } from "./quick-edit";
+import { executeQuickEdit, quickEditLabel } from "./quick-edit-actions";
 import { useT } from "@openreel/i18n/react";
 import { translateNow } from "@openreel/i18n/translate";
 
@@ -43,32 +43,18 @@ export const QuickEditBar: React.FC<QuickEditBarProps> = ({
     useInspectorNavigationStore.getState().requestSection(sectionId, clipId);
   };
   const runEdit = async (operation: "split" | "trimStart" | "trimEnd") => {
-    const store = useProjectStore.getState();
-    const selectedIds = useUIStore.getState().getSelectedClipIds();
-    const currentTrack = store.project.timeline.tracks.find((candidate) => candidate.clips.some((item) => item.id === clipId));
-    const currentClip = currentTrack?.clips.find((item) => item.id === clipId);
-    const timeline = useTimelineStore.getState();
-    if (editingRef.current || !currentClip || currentTrack?.locked ||
-      selectedIds.length !== 1 || selectedIds[0] !== clipId ||
-      useUIStore.getState().exportState.isExporting ||
-      useUIStore.getState().effectApplicationClipId !== null || timeline.playbackLockedReason ||
-      !canQuickEditAtPlayhead(currentClip, timeline.playheadPosition, store.project.settings.frameRate)) return;
-    const projectId = store.project.id;
-    const time = timeline.playheadPosition;
-    const label = operation === "split" ? "Split clip" : operation === "trimStart" ? "Trim clip start" : "Trim clip end";
+    if (editingRef.current) return;
     editingRef.current = true;
     setBusy(true);
-    timeline.pause();
-    store.beginHistoryGroup(label);
     try {
-      const success = operation === "split"
-        ? await splitTimelineItem(store, clipId, time)
-        : await trimTimelineItemToPlayhead(store, clipId, time, operation === "trimStart");
-      if (!success) throw new Error("The edit could not be applied. Try moving the playhead inside the clip.");
-    } catch (error) {
-      toast.error(translateNow("{label} failed", { label }), error instanceof Error ? error.message : translateNow("Please try again."));
+      const result = await executeQuickEdit(operation, clipId);
+      if (!result.success && !result.skipped) {
+        toast.error(
+          translateNow("{label} failed", { label: quickEditLabel(operation) }),
+          result.error ?? translateNow("Please try again."),
+        );
+      }
     } finally {
-      if (useProjectStore.getState().project.id === projectId) store.endHistoryGroup();
       editingRef.current = false;
       setBusy(false);
     }
@@ -110,6 +96,9 @@ export const QuickEditBar: React.FC<QuickEditBarProps> = ({
           <span className="truncate">{t("Export video")}</span>
         </Button>
       </div>
+      <p className="mt-2.5 text-[11px] leading-relaxed text-fg-3" data-testid="quick-edit-effects-hint">
+        {t("Cut out a layer, put text behind a person or track motion — open Creator Kit in the left rail, or the Effects tab above the clip controls.")}
+      </p>
       {busy && <p role="status" className="mt-2 text-xs text-fg-3">{t("Applying edit…")}</p>}
     </section>
   );

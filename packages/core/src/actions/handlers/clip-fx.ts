@@ -6,6 +6,7 @@ import { registerActionHandler } from "../registry";
 import type { ActionHandler } from "../registry";
 import { makeClipFieldHandler, findClip, patchClip } from "./clip-helpers";
 import { isFootageColorPreset } from "../../color/source-color";
+import { isBackgroundRemovalSettings } from "../../ai/background-removal-settings";
 import { isTimeInterpolation } from "../../video/time-interpolation/types";
 
 import { CLIP_SPEED_MIN as SPEED_MIN, CLIP_SPEED_MAX as SPEED_MAX } from "../../editing/speed-limits";
@@ -177,6 +178,16 @@ const handlers = [
     field: "chromaKey",
     validateValue: (v) =>
       v == null || typeof v === "object" ? null : "chromaKey must be an object",
+  }),
+  makeClipFieldHandler({
+    type: "clip/setBackgroundRemoval",
+    paramKey: "backgroundRemoval",
+    field: "backgroundRemoval",
+    transform: (v) => (v == null ? undefined : v),
+    validateValue: (v) =>
+      v == null || isBackgroundRemovalSettings(v)
+        ? null
+        : "backgroundRemoval must be { enabled, mode, blurAmount, backgroundColor, edgeBlur, threshold }",
   }),
   makeClipFieldHandler({
     type: "clip/setObjectRemoval",

@@ -37,6 +37,7 @@ import { importCinemaDngSequence, looksLikeCinemaDngFrame } from "../../services
 import { AspectRatioMatchDialog } from "./dialogs/AspectRatioMatchDialog";
 import { VersionsPanel } from "./VersionsPanel";
 import { TemplatesTab } from "./panels/TemplatesTab";
+import { CreatorKitPanel } from "./panels/CreatorKitPanel";
 import {
   EffectsPanel,
   TransitionsPanel,
@@ -1519,6 +1520,12 @@ export const AssetsPanel: React.FC = () => {
         );
       case "settings":
         return <WorkspaceSettingsPanel />;
+      case "creator":
+        return (
+          <div className="flex min-h-0 flex-1 flex-col bg-bg-1">
+            <CreatorKitPanel />
+          </div>
+        );
       case "audio":
         return <div className="workspace-audio-panel flex flex-col h-full min-h-0"><WorkspaceTabs label="Audio sources" value={audioSource === "tts" && !ONLINE_FEATURES_ENABLED ? "voiceover" : audioSource} onChange={setAudioSource} options={[{value:"music",label:"Music"},{value:"sfx",label:"Sound FX"},{value:"voiceover",label:"Voiceover"}]} /><div className="flex-1 min-h-0 overflow-auto" {...workspaceTabPanel("Audio sources",audioSource === "tts" && !ONLINE_FEATURES_ENABLED ? "voiceover" : audioSource)}>{audioSource === "voiceover" || (audioSource === "tts" && !ONLINE_FEATURES_ENABLED) ? <VoiceOverPanel /> : audioSource === "tts" ? <TextToSpeechPanel /> : <Suspense fallback={null}><MusicLibraryPanel source={audioSource === "sfx" ? "sfx" : "music"} /></Suspense>}</div><div className="workspace-audio-footer p-2.5 border-t border-border flex gap-2"><ShadcnButton variant="secondary" className="flex-1 h-8 text-xs" onClick={() => setAudioSource("voiceover")}><AudioLibraryIcon name="voiceover" className="workspace-audio-icon workspace-audio-voice-icon" />{t("Voiceover")}</ShadcnButton>{ONLINE_FEATURES_ENABLED && <ShadcnButton variant="secondary" className="flex-1 h-8 text-xs" onClick={() => setAudioSource("tts")}><AudioLibraryIcon name="speech" className="workspace-audio-icon workspace-audio-speech-icon" />{t("Text to speech")}</ShadcnButton>}</div></div>;
       case "graphics":

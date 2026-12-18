@@ -14,6 +14,7 @@ import {
   History,
   FolderSearch,
   Tags,
+  Clapperboard,
 } from "lucide-react";
 import {
   Button,
@@ -32,6 +33,7 @@ import { ONLINE_FEATURES_ENABLED } from "../../config/features";
 
 const tools = [
   ["media", "Media", Film],
+  ["creator", "Creator Kit", Clapperboard],
   ["audio", "Audio", Music2],
   ["text", "Text & captions", Type],
   ["effects", "Effects", Pencil],

@@ -323,6 +323,7 @@ export function EditorMenuBar({
       },
     ],
     Effects: [
+      { label: t("Creator Kit"), action: section("creator") },
       { label: t("Video effects"), action: section("effects") },
       { label: t("Transitions"), action: section("transitions") },
       { label: t("Audio mixer"), action: () => ui().togglePanel("audioMixer") },

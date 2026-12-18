@@ -298,6 +298,14 @@ export type ClipAction =
       params: { clipId: string; chromaKey?: ChromaKeySettings };
     }
   | {
+      type: "clip/setBackgroundRemoval";
+      /** `undefined` / null clears the cutout from the clip. */
+      params: {
+        clipId: string;
+        backgroundRemoval?: import("../ai/background-removal-settings").BackgroundRemovalSettings | null;
+      };
+    }
+  | {
       type: "clip/setObjectRemoval";
       /** `undefined` / null removes Remove Object from the clip. */
       params: { clipId: string; objectRemoval?: Clip["objectRemoval"] | null };

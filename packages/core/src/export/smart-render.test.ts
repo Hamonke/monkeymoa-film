@@ -427,12 +427,22 @@ describe("native engine (desktop ffmpeg)", () => {
       ["freeze frame", { freezeFrames: [{ id: "f", time: 1, duration: 1 } as never] }],
       ["stabilization", { stabilization: { enabled: true, strength: 1, cropMode: "auto" } }],
       ["chroma key", { chromaKey: { enabled: true } as never }],
+      ["background removal", { backgroundRemoval: { enabled: true, mode: "transparent", blurAmount: 15, backgroundColor: "#00ff00", edgeBlur: 3, threshold: 0.7 } }],
       ["nested sequence", { mediaId: "compound:seq1" }],
     ];
     it.each(touched)("%s", (_name, over) => {
       const result = nativePlan(project([clip({ id: "c1", startTime: 0, duration: 20, ...over })]));
       expect(result.eligible).toBe(false);
       expect(result.copiedFrames).toBe(0);
+    });
+
+    it("a disabled background removal does not block stream copy", () => {
+      const result = nativePlan(project([clip({
+        id: "c1", startTime: 0, duration: 20,
+        backgroundRemoval: { enabled: false, mode: "transparent", blurAmount: 15, backgroundColor: "#00ff00", edgeBlur: 3, threshold: 0.7 },
+      })]));
+      expect(result.eligible).toBe(true);
+      expect(result.copiedFrames).toBe(600);
     });
 
     it("graphics, captions, masks and particles over a clip re-encode exactly the covered frames", () => {

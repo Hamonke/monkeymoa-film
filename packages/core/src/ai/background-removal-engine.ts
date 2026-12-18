@@ -1,31 +1,11 @@
 import { getPersonSegmentationEngine } from "./person-segmentation-engine";
+import {
+  DEFAULT_BACKGROUND_SETTINGS,
+  type BackgroundRemovalSettings,
+} from "./background-removal-settings";
 
-export type BackgroundMode =
-  | "blur"
-  | "color"
-  | "image"
-  | "video"
-  | "transparent";
-
-export interface BackgroundRemovalSettings {
-  enabled: boolean;
-  mode: BackgroundMode;
-  blurAmount: number;
-  backgroundColor: string;
-  backgroundImageUrl?: string;
-  backgroundVideoUrl?: string;
-  edgeBlur: number;
-  threshold: number;
-}
-
-export const DEFAULT_BACKGROUND_SETTINGS: BackgroundRemovalSettings = {
-  enabled: false,
-  mode: "blur",
-  blurAmount: 15,
-  backgroundColor: "#00ff00",
-  edgeBlur: 3,
-  threshold: 0.7,
-};
+export { DEFAULT_BACKGROUND_SETTINGS } from "./background-removal-settings";
+export type { BackgroundMode, BackgroundRemovalSettings } from "./background-removal-settings";
 
 type ProgressCallback = (progress: number, message: string) => void;
 
@@ -39,13 +19,23 @@ class BackgroundRemovalEngine {
   private outputCanvas: OffscreenCanvas | null = null;
   private outputCtx: OffscreenCanvasRenderingContext2D | null = null;
   private backgroundImage: ImageBitmap | null = null;
+  private backgroundImageUrl: string | null = null;
+  private backgroundImagePromise: Promise<void> | null = null;
   private settings: Map<string, BackgroundRemovalSettings> = new Map();
   private initialized = false;
+  private initializing: Promise<void> | null = null;
   private useAI = false;
 
   async initialize(onProgress?: ProgressCallback): Promise<void> {
     if (this.initialized) return;
+    if (this.initializing) return this.initializing;
+    this.initializing = this.doInitialize(onProgress).finally(() => {
+      this.initializing = null;
+    });
+    return this.initializing;
+  }
 
+  private async doInitialize(onProgress?: ProgressCallback): Promise<void> {
     onProgress?.(10, "Initializing background removal...");
 
     this.canvas = new OffscreenCanvas(1920, 1080);
@@ -90,10 +80,30 @@ class BackgroundRemovalEngine {
     return this.settings.get(clipId) || { ...DEFAULT_BACKGROUND_SETTINGS };
   }
 
+  /** Forget the settings of a clip (its project field was removed or undone). */
+  clearSettings(clipId: string): void {
+    this.settings.delete(clipId);
+  }
+
   async setBackgroundImage(url: string): Promise<void> {
-    const response = await fetch(url);
-    const blob = await response.blob();
-    this.backgroundImage = await createImageBitmap(blob);
+    if (this.backgroundImageUrl === url && this.backgroundImage) return;
+    if (this.backgroundImagePromise) await this.backgroundImagePromise;
+    if (this.backgroundImageUrl === url && this.backgroundImage) return;
+    const promise = (async () => {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(`Could not load background image (${response.status})`);
+      const blob = await response.blob();
+      const image = await createImageBitmap(blob);
+      this.backgroundImage?.close();
+      this.backgroundImage = image;
+      this.backgroundImageUrl = url;
+    })();
+    this.backgroundImagePromise = promise;
+    try {
+      await promise;
+    } finally {
+      if (this.backgroundImagePromise === promise) this.backgroundImagePromise = null;
+    }
   }
 
   async processFrame(
@@ -499,7 +509,10 @@ class BackgroundRemovalEngine {
     this.outputCtx = null;
     this.backgroundImage?.close();
     this.backgroundImage = null;
+    this.backgroundImageUrl = null;
+    this.backgroundImagePromise = null;
     this.settings.clear();
+    this.initializing = null;
     this.initialized = false;
   }
 }

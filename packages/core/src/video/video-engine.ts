@@ -141,7 +141,7 @@ import { samplePositionPath } from "../animation/spatial-path";
 import { getAnimatedVideoEffects, isRenderableVideoEffect } from "./animated-video-effects";
 import { createBurnInSource, drawBurnIn, timecodeBurnInOverlay, withBurnInText, type BurnInSource, type TimecodeBurnInSettings } from "./burn-in";
 import { getAnimatedColorGrading } from "./animated-color-grading";
-import { getBackgroundRemovalEngine } from "../ai/background-removal-engine";
+import { getBackgroundRemovalEngine, initializeBackgroundRemovalEngine } from "../ai/background-removal-engine";
 import {
   type GifFrameCache,
   createGifFrameCache,
@@ -1499,26 +1499,43 @@ export class VideoEngine {
               }
             }
 
-            const bgEngine = getBackgroundRemovalEngine();
-            if (bgEngine && bgEngine.isInitialized()) {
-              const bgSettings = bgEngine.getSettings(clip.id);
-              if (bgSettings.enabled) {
-                try {
-                  const bgResult = await bgEngine.processFrame(
-                    clip.id,
-                    processedBitmap,
-                    processedBitmap.width,
-                    processedBitmap.height,
-                    time * 1000,
-                  );
-                  if (bgResult && bgResult !== processedBitmap) {
-                    if (processedBitmap !== bitmap) {
-                      processedBitmap.close();
+            // The clip field is the source of truth for a cutout. Sync the
+            // engine cache from the project on every frame so save/reload and
+            // undo/redo restore it, and lazily bring the engine up (the
+            // on-device model is cached after its first load).
+            try {
+              const bgSettings = clip.backgroundRemoval;
+              const bgEngine = bgSettings
+                ? initializeBackgroundRemovalEngine()
+                : getBackgroundRemovalEngine();
+              if (bgEngine) {
+                if (!bgSettings) {
+                  bgEngine.clearSettings(clip.id);
+                } else {
+                  bgEngine.setSettings(clip.id, bgSettings);
+                  if (bgSettings.enabled) {
+                    if (!bgEngine.isInitialized()) await bgEngine.initialize();
+                    if (bgSettings.mode === "image" && bgSettings.backgroundImageUrl) {
+                      await bgEngine.setBackgroundImage(bgSettings.backgroundImageUrl);
                     }
-                    processedBitmap = bgResult;
+                    const bgResult = await bgEngine.processFrame(
+                      clip.id,
+                      processedBitmap,
+                      processedBitmap.width,
+                      processedBitmap.height,
+                      time * 1000,
+                    );
+                    if (bgResult && bgResult !== processedBitmap) {
+                      if (processedBitmap !== bitmap) {
+                        processedBitmap.close();
+                      }
+                      processedBitmap = bgResult;
+                    }
                   }
-                } catch {}
+                }
               }
+            } catch (error) {
+              console.warn(`Background removal could not process ${clip.id}:`, error);
             }
 
             const clipMasks = this.clipMasksOf(project.masks, clip);
@@ -1726,7 +1743,7 @@ export class VideoEngine {
       hasMasks: this.clipMasksOf(project.masks, clip).length > 0 || clip.objectRemoval?.enabled === true,
       grading,
       transform: clipInfo.transform,
-      rewritesFrame: this.rewritesClipFrame(clip.id),
+      rewritesFrame: this.rewritesClipFrame(clip),
     });
   }
 
@@ -1842,10 +1859,11 @@ export class VideoEngine {
   }
 
   /** Background removal or an applied stabilizer rewrite the frame on the 8-bit path, so the float path leaves them alone. */
-  private rewritesClipFrame(clipId: string): boolean {
+  private rewritesClipFrame(clip: Clip): boolean {
+    if (clip.backgroundRemoval?.enabled) return true;
     const bg = getBackgroundRemovalEngine();
-    if (bg && bg.isInitialized() && bg.getSettings(clipId).enabled) return true;
-    return getVidstabEngine().hasStabilized(clipId);
+    if (bg && bg.isInitialized() && bg.getSettings(clip.id).enabled) return true;
+    return getVidstabEngine().hasStabilized(clip.id);
   }
 
   private async renderCompoundFrame(

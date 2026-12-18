@@ -17,6 +17,7 @@ import type { BackgroundPreset } from "../../services/background-generator";
 import { useProjectStore } from "../../stores/project-store";
 import { useUIStore } from "../../stores/ui-store";
 import { useTimelineStore } from "../../stores/timeline-store";
+import { useEditorWorkspaceStore, type GraphicsPanelTab } from "../../stores/editor-workspace-store";
 import { insertTimelineOverlay } from "../../stores/project/insert-timeline-overlay";
 import { toast } from "../../stores/notification-store";
 const StickerPickerPanel = lazy(() => import("./inspector/StickerPickerPanel").then((m) => ({ default: m.StickerPickerPanel })));
@@ -91,7 +92,9 @@ export function WorkspaceGraphicsPanel({
   generatingBackground: string | null;
 }) {
   const t = useT();
-  const [tab, setTab] = useState("shapes");
+  const tab = useEditorWorkspaceStore((state) => state.graphicsTab);
+  const setGraphicsTab = useEditorWorkspaceStore((state) => state.setGraphicsTab);
+  const setTab = (value: string) => setGraphicsTab(value as GraphicsPanelTab);
   const [category, setCategory] = useState("all");
   const [colors, setColors] = useState<string[]>(() => {
     const fallback = [...DEFAULT_BRAND_COLORS];

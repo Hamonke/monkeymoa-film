@@ -173,6 +173,9 @@ export function clipTouchedReason(project: Project, clip: Clip): string | null {
   if (clip.freezeFrames && clip.freezeFrames.length > 0) return "freeze frame";
   if (clip.stabilization?.enabled) return "stabilization";
   if (clip.chromaKey?.enabled) return "chroma key";
+  // A cutout rewrites the picture (the same is true for every mode, including
+  // "transparent"): stream copy would silently bypass background removal.
+  if (clip.backgroundRemoval?.enabled) return "background removal";
   if (clip.emphasisAnimation) return "emphasis animation";
   if (effectiveTimeInterpolation(clip) !== "frameSampling") return "time interpolation";
   if (clip.smoothSlowMo) return "slow motion";

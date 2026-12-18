@@ -4,7 +4,8 @@ export type MobileToolId =
   | "edit" | "audio" | "text" | "captions" | "effects" | "find"
   | "split" | "trim" | "speed" | "volume" | "animate" | "crop" | "filters" | "replace" | "delete"
   | "reverse" | "freeze" | "duplicate" | "transitions" | "music" | "sfx" | "voiceover" | "noise"
-  | "silence" | "cutout" | "vertical" | "enhance" | "media" | "graphics" | "generate" | "recipes" | "settings" | "inspector" | "timeline" | "chat" | "reset-transform";
+  | "silence" | "cutout" | "vertical" | "enhance" | "media" | "graphics" | "generate" | "recipes" | "settings" | "inspector" | "timeline" | "chat" | "reset-transform"
+  | "creator";
 
 export interface MobileTool {
   id: MobileToolId;
@@ -56,6 +57,7 @@ export const MOBILE_TOOL_GROUPS: readonly { title: string; items: readonly Mobil
     { id: "enhance", label: "Enhance voice", icon: "mic", ai: true, keywords: "audio speech dialogue" },
   ] },
   { title: "More tools", items: [
+    { id: "creator", label: "Creator Kit", icon: "sparkle", keywords: "cutout background removal scene text meme caption headline template sticker quick edit" },
     { id: "media", label: "Media", icon: "tmpl", keywords: "import video image photo stock record" },
     MOBILE_MAIN_TOOLS[2], MOBILE_MAIN_TOOLS[3], MOBILE_MAIN_TOOLS[4],
     { id: "graphics", label: "Graphics", icon: "sticker", keywords: "shape svg sticker background shader" },

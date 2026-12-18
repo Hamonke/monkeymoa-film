@@ -9,7 +9,7 @@ vi.mock("@openreel/core", async () => ({
   ...await vi.importActual<typeof import("@openreel/core")>("@openreel/core"),
   getBackgroundRemovalEngine: () => null,
 }));
-import { renderOverlayLayerWithEffects } from "./frame-processing";
+import { clipNeedsFrameProcessing, renderOverlayLayerWithEffects } from "./frame-processing";
 
 const clip = { id: "overlay", startTime: 10, effects: [] as Effect[], keyframes: [
   { id: "start", property: "blur", time: 0, value: 20, easing: "linear" as const },
@@ -36,6 +36,19 @@ beforeEach(() => {
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe("animated overlay frame processing", () => {
+
+  it("routes a persisted cutout through the processed preview path even before the engine is ready", () => {
+    expect(clipNeedsFrameProcessing("overlay", {
+      backgroundRemoval: {
+        enabled: true, mode: "transparent", blurAmount: 15, backgroundColor: "#00ff00", edgeBlur: 3, threshold: 0.7,
+      },
+    })).toBe(true);
+    expect(clipNeedsFrameProcessing("overlay", {
+      backgroundRemoval: {
+        enabled: false, mode: "transparent", blurAmount: 15, backgroundColor: "#00ff00", edgeBlur: 3, threshold: 0.7,
+      },
+    })).toBe(false);
+  });
 
   it.each(["blur", "effect.blur"])("samples %s at clip-local time and closes only owned frames", async (property) => {
     const render = vi.fn();

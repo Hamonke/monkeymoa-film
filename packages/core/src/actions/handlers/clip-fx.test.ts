@@ -146,6 +146,47 @@ describe("clip fx handlers", () => {
     expect(clipOf(project).chromaKey).toBeUndefined();
   });
 
+  it("clip/setBackgroundRemoval persists, validates and is undoable", async () => {
+    const executor = new ActionExecutor();
+    const project = makeProjectWithClip();
+    const backgroundRemoval = {
+      enabled: true,
+      mode: "transparent" as const,
+      blurAmount: 15,
+      backgroundColor: "#00ff00",
+      edgeBlur: 3,
+      threshold: 0.7,
+    };
+    const set = await executor.execute(
+      act("clip/setBackgroundRemoval", { clipId: "c1", backgroundRemoval }),
+      project,
+    );
+    expect(set.success).toBe(true);
+    expect(clipOf(project).backgroundRemoval).toMatchObject(backgroundRemoval);
+
+    const invalid = await executor.execute(
+      act("clip/setBackgroundRemoval", { clipId: "c1", backgroundRemoval: { enabled: "yes" } }),
+      project,
+    );
+    expect(invalid.success).toBe(false);
+
+    await executor.undo(project);
+    expect(clipOf(project).backgroundRemoval).toBeUndefined();
+    await executor.redo(project);
+    expect(clipOf(project).backgroundRemoval?.mode).toBe("transparent");
+    // Let the 100 ms slider-coalescing window pass so Clear is its own undo step.
+    await new Promise((resolve) => setTimeout(resolve, 120));
+
+    const cleared = await executor.execute(
+      act("clip/setBackgroundRemoval", { clipId: "c1", backgroundRemoval: null }),
+      project,
+    );
+    expect(cleared.success).toBe(true);
+    expect(clipOf(project).backgroundRemoval).toBeUndefined();
+    await executor.undo(project);
+    expect(clipOf(project).backgroundRemoval?.enabled).toBe(true);
+  });
+
   it("speed/setKeyframes sets and undoes speed ramp", async () => {
     const executor = new ActionExecutor();
     const project = makeProjectWithClip();

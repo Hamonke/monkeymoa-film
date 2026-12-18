@@ -57,4 +57,46 @@ describe("InspectorPanel tab navigation and clip controls", () => {
     expect(container.querySelector('[data-section-id="effects-overview"]')).toBeNull();
   });
 
+  it("keeps a section request made in the same click as selecting another clip of the same project", async () => {
+    useEngineStore.setState({ graphicsEngine: new GraphicsEngine(), titleEngine: new TitleEngine() });
+    const empty = createEmptyProject("Same-click navigation");
+    const media = {
+      id: "same-media", name: "same.mp4", type: "video" as const, blob: null, fileHandle: null,
+      thumbnailUrl: null, waveformData: null,
+      metadata: { duration: 3, width: 640, height: 360, frameRate: 30, codec: "h264", sampleRate: 48000, channels: 2, fileSize: 0 },
+    };
+    const sourceTrack = (id: string, clipId: string) => ({
+      id, name: id, type: "video" as const, locked: false, hidden: false, muted: false, solo: false,
+      transitions: [],
+      clips: [{
+        id: clipId, mediaId: "same-media", trackId: id, startTime: 0, duration: 3, inPoint: 0, outPoint: 3,
+        effects: [], audioEffects: [], volume: 1, keyframes: [],
+        transform: { position: { x: 0, y: 0 }, scale: { x: 1, y: 1 }, rotation: 0, anchor: { x: 0.5, y: 0.5 }, opacity: 1 },
+      }],
+    });
+    useProjectStore.setState({
+      project: {
+        ...empty,
+        settings: { ...empty.settings, frameRate: 30, width: 640, height: 360 },
+        mediaLibrary: { items: [media] },
+        timeline: { ...empty.timeline, duration: 3, tracks: [sourceTrack("same-t1", "same-c1"), sourceTrack("same-t2", "same-c2")] },
+      } as never,
+      hasOpenProject: true,
+    });
+    useUIStore.getState().select({ type: "clip", id: "same-c1", trackId: "same-t1" });
+    render(<InspectorPanel />);
+    expect(screen.getByRole("tab", { name: "Video" })).toHaveAttribute("aria-selected", "true");
+
+    act(() => {
+      useUIStore.getState().select({ type: "clip", id: "same-c2", trackId: "same-t2" });
+      useInspectorNavigationStore.getState().requestSection("motion-tracking", "same-c2");
+    });
+
+    await screen.findByRole("tab", { name: "Effects" });
+    expect(screen.getByRole("tab", { name: "Effects" })).toHaveAttribute("aria-selected", "true");
+    await vi.waitFor(() => {
+      expect(document.querySelector('[data-section-id="motion-tracking"]')).not.toBeNull();
+    });
+  });
+
 });

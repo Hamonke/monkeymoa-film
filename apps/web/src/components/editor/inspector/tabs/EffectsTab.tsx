@@ -244,7 +244,7 @@ export const EffectsTab: React.FC<EffectsTabProps> = ({
         </InspectorSection>
       )}
 
-      {clipType === "video" && (
+      {(clipType === "video" || clipType === "image") && (
         <InspectorSection title={t("Background Removal")} sectionId="background-removal" defaultOpen={false}>
           <BackgroundRemovalSection clipId={clipId} />
         </InspectorSection>
