@@ -1,0 +1,28 @@
+MonkeyMoa Film
+==============
+
+MonkeyMoa Film is an independent fork of OpenReel Video 2.0.1
+(https://github.com/augani/openreel-video), used under the MIT License.
+
+Upstream copyright notice
+-------------------------
+
+OpenReel Video
+Copyright (c) 2024-2026 Augustus Otu and Contributors
+Licensed under the MIT License (see LICENSE).
+
+Built on OpenReel Video (MIT) — https://github.com/augani/openreel-video
+
+MonkeyMoa Film is not affiliated with or endorsed by the OpenReel Video
+project or its contributors. The MonkeyMoa Film name, logo and other MonkeyMoa
+branding are not part of the OpenReel Video project.
+
+Third-party components
+----------------------
+
+Third-party packages, fonts, emoji artwork, bundled model files and other
+assets remain under their own licences as recorded in their package metadata
+and accompanying licence files (for example apps/web/public/emoji/LICENSE.txt,
+apps/web/public/fonts/*-OFL.txt and
+apps/web/public/models/deepfilternet3/LICENSE-MIT). Those notices are
+preserved alongside the code they cover.
