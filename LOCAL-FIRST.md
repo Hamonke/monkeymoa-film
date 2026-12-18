@@ -39,6 +39,15 @@ remain in the repository; the UI entry points are gone in this build.
 are still on disk for upstream compatibility, but there is no UI entry point
 that opens them in this build.
 
+## Phones and tablets
+
+Supported mobile browsers are no longer blocked: `main.tsx` only shows
+`MobileBlocker` when the browser cannot provide canvas/Blob editing APIs at all.
+`usePhoneEditor()` selects the existing phone workspace for coarse-pointer phones
+in portrait (`max-width: 600px`) and landscape (`max-height: 500px`). The phone
+UI includes project home, preview transport, pinch-zoom timeline, tool dock,
+Tools/Captions/Export sheets, and project-menu Save/Open/Project backups.
+
 ## Data and storage
 
 - The working project autosaves to IndexedDB in this browser profile (same

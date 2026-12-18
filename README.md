@@ -2,7 +2,7 @@
 
 **Local-first video editing in your browser — [film.monkeymoa.com](https://film.monkeymoa.com)**
 
-MonkeyMoa Film is a full video editor that runs in the browser and keeps your work on your computer. Open it in a desktop browser, import your footage, cut it on a multi-track timeline, add text, audio and effects, and export an MP4 or WebM straight to your PC. No account. No upload. No install.
+MonkeyMoa Film is a full video editor that runs in the browser and keeps your work on your computer. Open it in a desktop or phone browser, import your footage, cut it on a multi-track timeline, add text, audio and effects, and export an MP4 or WebM straight to your device. No account. No upload. No install.
 
 > **Your media stays on this device.** There is no sign-up, no cloud workspace, no collaboration room and no product analytics in this build.
 
@@ -22,6 +22,10 @@ MonkeyMoa Film is a full video editor that runs in the browser and keeps your wo
 - **Portable backup:** **Backup** (top toolbar) / **File → Project backup** packages the project and its media (`.oreelpack`) for moving to another computer. The regular `.oreel` project file references your browser-stored media.
 
 Browser storage belongs to this browser profile. Clearing site data, using private browsing, or reinstalling the browser can remove autosaves and imported media. Keep a project file (and a backup when you need the media) for anything important. Nothing is sent to a server by the editor.
+
+### On a phone
+
+Supported phone browsers get a touch-first phone workspace instead of the desktop layout: a project home, a vertical preview, pinch-zoom timeline, bottom tool dock, a full **All tools** sheet, and bottom sheets for **Captions** and **Export**. The phone **Project menu** (tap the project name in the header) has **Save project**, **Open project…**, **Project backups**, rename and new project; the welcome screen's **Open project** tile opens `.oreel` / `.openreel` files. The phone layout works in portrait and landscape; rotate freely. The desktop workspace is kept for desktop browsers.
 
 ## What is in this build
 

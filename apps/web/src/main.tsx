@@ -1,7 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
-import { MobileBlocker, isMobileBrowser, supportsBrowserEditing } from "./components/MobileBlocker";
+import { MobileBlocker, supportsBrowserEditing } from "./components/MobileBlocker";
 import "./index.css";
 import { AppProviders } from "./components/AppProviders";
 import { registerServiceWorker } from "./services/service-worker";
@@ -21,8 +21,10 @@ followLanguageDictionary();
 const isDesktop =
   typeof window !== "undefined" && window.openreel?.platform === "desktop";
 
-const mobile = !isDesktop && isMobileBrowser(navigator);
-const blocked = mobile || (!isDesktop && !supportsBrowserEditing());
+// Phone and tablet browsers now get the real editor: usePhoneEditor() selects
+// the phone interface from the viewport. Only a browser that cannot run the
+// editor at all (no canvas/Blob APIs) gets the blocker.
+const blocked = !isDesktop && !supportsBrowserEditing();
 
 if (!blocked) {
   installRawWorker();
@@ -86,7 +88,7 @@ async function renderCompositionWindow(compositionId: string): Promise<void> {
 
 async function renderApplication(): Promise<void> {
   if (blocked) {
-    ReactDOM.createRoot(root).render(<MobileBlocker mobile={mobile} />);
+    ReactDOM.createRoot(root).render(<MobileBlocker />);
     return;
   }
   // A hidden worker window of a parallel export renders segments or audio and shows nothing.

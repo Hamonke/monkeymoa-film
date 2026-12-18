@@ -8,7 +8,7 @@ import { translateNow } from "@openreel/i18n/translate";
 import { Film, PlayCircle, LoaderCircle } from "lucide-react";
 import { MobileHomeIcon } from "./MobileHomeIcon";
 import { checkForRecovery, autoSaveManager, type AutoSaveMetadata } from "../../services/auto-save";
-import { saveCurrentProjectForReplacement } from "../../services/project-replacement";
+import { openEditorProject, saveCurrentProjectForReplacement } from "../../services/project-replacement";
 import { getProjectPreview } from "../../services/project-preview-cache";
 import { useProjectStore } from "../../stores/project-store";
 import { useUIStore } from "../../stores/ui-store";
@@ -101,10 +101,9 @@ export function MobileProjectHome({ initialTab }: { initialTab?: "templates" | "
     } catch { toast.error(translateNow("Project could not be saved"), translateNow("Your current project is still open. Try saving it again.")); }
     finally { operation.current = false; setOpening(null); }
   };
-  const openEditor = async (mode: "record" | "ai" | "tour") => {
+  const openEditor = async (mode: "record" | "tour") => {
     if (operation.current) return;
     if (!useProjectStore.getState().hasOpenProject) useProjectStore.getState().createNewProject("New Project");
-    if (mode === "ai") useUIStore.getState().setPanelVisible("agentChat", true);
     if (mode === "record") useUIStore.getState().openModal("recorder");
     navigate("editor");
     if (mode === "tour") (await import("../editor/tour/useTour")).startTour();
@@ -140,6 +139,23 @@ export function MobileProjectHome({ initialTab }: { initialTab?: "templates" | "
     } catch { toast.error(translateNow("Could not open this draft"), translateNow("Try opening it again.")); }
     finally { operation.current = false; setOpening(null); }
   };
+  const openProjectFromPC = async () => {
+    if (operation.current) return;
+    operation.current = true;
+    setOpening("open");
+    try {
+      const opened = await openEditorProject();
+      if (opened) navigate("editor");
+    } catch (error) {
+      toast.error(
+        translateNow("Could not open project"),
+        error instanceof Error ? error.message : translateNow("Try opening it again."),
+      );
+    } finally {
+      operation.current = false;
+      setOpening(null);
+    }
+  };
   const matching = saves.filter(save => save.projectName.toLowerCase().includes(query.trim().toLowerCase()));
   const visible = showAll || query ? matching : matching.slice(0, 4);
 
@@ -167,8 +183,8 @@ export function MobileProjectHome({ initialTab }: { initialTab?: "templates" | "
           <Input ref={fileInput} className="sr-only" type="file" tabIndex={-1} multiple accept="video/*,image/*" aria-label={t("Media for a new project")} onChange={e => { const files = Array.from(e.target.files ?? []); e.target.value = ""; void importFiles(files); }}/>
           <div className="mobile-project-quick">
             <Button variant="ghost" disabled={opening !== null} onClick={() => void openEditor("record")}><span><MobileHomeIcon name="record"/></span><strong>{t("Record")}</strong><small>{t("Camera or screen")}</small></Button>
-            <Button variant="ghost" disabled={opening !== null} className="is-ai" onClick={() => void openEditor("ai")}><span><MobileHomeIcon name="ai"/></span><strong>{t("AI edit")}</strong><small>{t("Describe it, we cut it")}</small></Button>
             <Button variant="ghost" onClick={() => setTab("templates")}><span><MobileHomeIcon name="templates"/></span><strong>{t("Templates")}</strong><small>{t("Swap in your clips")}</small></Button>
+            <Button variant="ghost" disabled={opening !== null} onClick={() => void openProjectFromPC()}><span><MobileHomeIcon name="projects"/></span><strong>{t("Open project")}</strong><small>{t(".oreel / .openreel file")}</small></Button>
           </div>
           <section className="mobile-project-drafts" aria-label={t("Drafts")}>
             <div className="mobile-project-section-title"><h2>{t("Drafts")}</h2><Button variant="ghost" onClick={() => setShowAll(!showAll)}>{showAll ? t("Show less") : t("See all")}</Button></div>

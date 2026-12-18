@@ -40,7 +40,9 @@ import {
 } from "../../services/auto-save";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { toast } from "../../stores/notification-store";
-import { saveCurrentProjectForReplacement } from "../../services/project-replacement";
+import { openEditorProject, saveCurrentProjectForReplacement } from "../../services/project-replacement";
+import { usePhoneEditor } from "../../hooks/usePhoneEditor";
+import { keyboardShortcuts } from "../../services/keyboard-shortcuts";
 import { useT } from "@openreel/i18n/react";
 import { translateNow } from "@openreel/i18n/translate";
 const ProjectPackageDialog = lazy(() => import("./ProjectPackageDialog").then((module) => ({ default: module.ProjectPackageDialog })));
@@ -62,6 +64,7 @@ function formatTimeAgo(timestamp: number): string {
 
 export const ProjectSwitcher: React.FC<{ trigger?: React.ReactNode; menuContent?: React.ReactNode }> = ({ trigger, menuContent }) => {
   const t = useT();
+  const phone = usePhoneEditor();
   const { project, createNewProject, recoverFromAutoSave, renameProject } = useProjectStore();
   const [isOpen, setIsOpen] = useState(false);
   const [savedProjects, setSavedProjects] = useState<AutoSaveMetadata[]>([]);
@@ -158,6 +161,24 @@ export const ProjectSwitcher: React.FC<{ trigger?: React.ReactNode; menuContent?
     },
     [recoverFromAutoSave]
   );
+
+  const handleOpenProjectFile = useCallback(async () => {
+    if (replacing.current) return;
+    replacing.current = true;
+    setIsLoading(true);
+    try {
+      const opened = await openEditorProject();
+      if (opened) setIsOpen(false);
+    } catch (error) {
+      toast.error(
+        translateNow("Could not open project"),
+        error instanceof Error ? error.message : translateNow("Try opening it again."),
+      );
+    } finally {
+      replacing.current = false;
+      setIsLoading(false);
+    }
+  }, []);
 
   const otherProjects = savedProjects.filter((s) => s.projectId !== project.id);
 
@@ -262,6 +283,25 @@ export const ProjectSwitcher: React.FC<{ trigger?: React.ReactNode; menuContent?
                   </Card>
                 )}
               </div>
+
+              {phone && (
+                <div className="grid grid-cols-2 gap-2 border-t border-border p-2">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    type="button"
+                    disabled={isLoading}
+                    onClick={() => { setIsOpen(false); keyboardShortcuts.runCommand("file.save"); }}
+                  >{t("Save project")}</Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    type="button"
+                    disabled={isLoading}
+                    onClick={() => void handleOpenProjectFile()}
+                  >{t("Open project…")}</Button>
+                </div>
+              )}
 
               <div className="p-2">
                 <Button

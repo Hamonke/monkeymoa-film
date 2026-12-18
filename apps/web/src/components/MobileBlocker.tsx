@@ -20,7 +20,8 @@ export function supportsBrowserEditing(): boolean {
   }
 }
 
-export function MobileBlocker({ mobile }: { mobile: boolean }) {
+/** Shown only when the browser lacks the APIs the editor needs. */
+export function MobileBlocker() {
   const t = useT();
   return (
     <main className="fixed inset-0 overflow-y-auto bg-[#081b12] text-[#f4eee1]">
@@ -36,16 +37,14 @@ export function MobileBlocker({ mobile }: { mobile: boolean }) {
           MonkeyMoa Film
         </p>
         <h1 className="mt-2 text-3xl font-semibold leading-tight tracking-tight">
-          {mobile ? t("Open MonkeyMoa Film on a computer to edit") : t("Your browser needs an update")}
+          {t("Your browser needs an update")}
         </h1>
         <p className="mt-4 text-base leading-6 text-[#bbbfc9]">
-          {t("MonkeyMoa Film is a local-first video editor for desktop browsers. Your media stays on your device — no account needed.")}
+          {t("MonkeyMoa Film is a local-first video editor for phones, tablets and computers. It needs a current browser with canvas rendering and local file access. Your media stays on your device — no account needed.")}
         </p>
-        {mobile && (
-          <p className="mt-4 text-sm leading-6 text-[#9aa79e]">
-            {t("Open this page on a computer in a current desktop browser to start editing.")}
-          </p>
-        )}
+        <p className="mt-4 text-sm leading-6 text-[#9aa79e]">
+          {t("Update your browser, then open this page again to start editing.")}
+        </p>
       </div>
     </main>
   );

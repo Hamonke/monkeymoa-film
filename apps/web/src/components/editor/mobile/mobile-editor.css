@@ -62,3 +62,25 @@
 .editor-shell.editor-phone .workspace-project-card footer p { flex: 1; min-width: 0; font-size: 10px; line-height: 12px; }
 .editor-shell.editor-phone .workspace-project-card footer button { width: auto; height: 44px; min-height: 44px; flex-shrink: 0; }
 .editor-shell.editor-phone .workspace-timeline-empty { padding: 16px; text-align: center; }
+
+/*
+ * Landscape phones (about 390px tall): the portrait 16:9 preview plus the
+ * panel row leaves no room for the media Library. Give an open workspace
+ * panel the full height and hide the preview/rail while it is open.
+ */
+@media (max-height: 500px) {
+  .editor-shell.editor-phone[data-compact-panel="media"] .editor-workspace {
+    grid-template-rows: 0 0 minmax(0, 1fr) !important;
+  }
+  .editor-phone[data-compact-panel="media"] .editor-stage,
+  .editor-phone[data-compact-panel="media"] .editor-rail {
+    display: none;
+  }
+  /* Trim the library chrome so the media grid itself keeps a usable height. */
+  .editor-shell.editor-phone[data-compact-panel="media"] .workspace-media-panel .workspace-panel-tabs,
+  .editor-shell.editor-phone[data-compact-panel="media"] .workspace-media-panel .workspace-chips,
+  .editor-shell.editor-phone[data-compact-panel="media"] .workspace-media-panel [data-testid="project-panel-bar"],
+  .editor-shell.editor-phone[data-compact-panel="media"] .workspace-media-panel [data-testid="sequences-section"] {
+    display: none;
+  }
+}
